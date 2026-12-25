@@ -8,88 +8,371 @@
   <style>
     body {
       margin: 0;
-      padding: 20px;
+      padding: 16px;
       background: #17212b;
       color: #ffffff;
       font-family: Arial, sans-serif;
+    }
+    .wrap {
+      max-width: 460px;
+      margin: 0 auto;
+    }
+    h2 {
       text-align: center;
+      margin: 6px 0 14px;
     }
     .card {
       background: #232e3c;
       border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      text-align: center;
     }
     .big {
-      font-size: 40px;
+      font-size: 38px;
       font-weight: bold;
       color: #64b5ef;
     }
-    button {
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: #232e3c;
+      color: #9eb3c7;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: #2ea6ff;
+      color: #ffffff;
+    }
+    button.action {
       width: 100%;
-      padding: 14px;
+      padding: 13px;
       border: none;
       border-radius: 12px;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
       margin-top: 10px;
       cursor: pointer;
     }
-    .btn-box {
+    .btn-box { background: #2ea6ff; color: #ffffff; }
+    .btn-buy { background: #f0b90b; color: #000000; }
+    .btn-ref { background: #2b5278; color: #ffffff; }
+    .btn-green { background: #2e8b57; color: #ffffff; }
+    .task-item {
+      background: #1b2530;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+    .task-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .small-btn {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
       background: #2ea6ff;
       color: #ffffff;
     }
-    .btn-buy {
-      background: #f0b90b;
-      color: #000000;
-    }
-    .btn-ref {
-      background: #2b5278;
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #3a4b5c;
+      background: #17212b;
       color: #ffffff;
+      margin-top: 8px;
     }
+    .toast {
+      background: #2b5278;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      display: none;
+    }
+    .hidden { display: none; }
+    .muted { color: #9eb3c7; font-size: 13px; }
   </style>
 </head>
 <body>
-  <h2>Gift Box</h2>
+  <div class="wrap">
+    <h2>Gift Box</h2>
+    <div id="toast" class="toast"></div>
 
-  <div class="card">
-    <div>Keys: <span class="big" id="keys">0</span></div>
-    <div style="margin-top:8px">Points: <b id="points">0</b></div>
-    <div style="margin-top:8px">Invited Friends: <b id="refs">0</b></div>
+    <div class="card">
+      <div>Keys: <span class="big" id="keys">0</span></div>
+      <div style="margin-top:8px">Points: <b id="points">0</b></div>
+      <div style="margin-top:8px">Invited Friends: <b id="refs">0</b></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tab-home" onclick="showTab('home')">Home</button>
+      <button class="tab" id="tab-tasks" onclick="showTab('tasks')">Tasks</button>
+      <button class="tab hidden" id="tab-admin" onclick="showTab('admin')">Admin</button>
+    </div>
+
+    <div id="panel-home">
+      <button class="action btn-box" id="btnOpen" onclick="openBox()">Open Gift Box (1 Key)</button>
+      <button class="action btn-buy" onclick="buyKey()">Buy 1 Key (25 Stars)</button>
+      <button class="action btn-ref" onclick="copyRef()">Copy Invite Link</button>
+    </div>
+
+    <div id="panel-tasks" class="hidden">
+      <div class="card" id="tasksList">
+        <div class="muted">Loading tasks...</div>
+      </div>
+    </div>
+
+    <div id="panel-admin" class="hidden">
+      <div class="card" style="text-align:left">
+        <div id="adminStats" class="muted">Loading stats...</div>
+        <hr style="border-color:#324252;margin:12px 0">
+        <b>Add Sponsor Task</b>
+        <input id="tId" placeholder="Task ID (e.g. ch1)">
+        <input id="tTitle" placeholder="Title (e.g. Join Sponsor)">
+        <input id="tChannel" placeholder="Channel (@username)">
+        <input id="tPoints" type="number" placeholder="Reward Points (e.g. 25)">
+        <input id="tKeys" type="number" placeholder="Reward Keys (e.g. 0)">
+        <button class="action btn-green" onclick="addTask()">Add Task</button>
+        <hr style="border-color:#324252;margin:14px 0">
+        <b>Set User Balance</b>
+        <input id="uId" placeholder="User ID">
+        <input id="uKeys" type="number" placeholder="Keys">
+        <input id="uPoints" type="number" placeholder="Points">
+        <button class="action btn-box" onclick="setBalance()">Update Balance</button>
+      </div>
+    </div>
   </div>
-
-  <button class="btn-box" onclick="openBox()">Open Gift Box (1 Key)</button>
-  <button class="btn-buy" onclick="buyKey()">Buy 1 Key (25 Stars)</button>
-  <button class="btn-ref" onclick="copyRef()">Copy Invite Link</button>
 
   <script>
     const BOT_USERNAME = "MixerWalletBot";
+    const URL_STATE = "";
+    const URL_OPEN_BOX = "";
+    const URL_BUY_KEY = "";
+    const URL_APP = "";
+
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
 
     const params = new URLSearchParams(window.location.search);
-    document.getElementById("keys").innerText = params.get("keys") || "0";
-    document.getElementById("points").innerText = params.get("points") || "0";
-    document.getElementById("refs").innerText = params.get("refs") || "0";
+    const userId = String(tg.initDataUnsafe?.user?.id || "");
+    let isAdmin = false;
 
-    const userId = tg.initDataUnsafe?.user?.id || "";
-
-    function openBox() {
-      tg.openTelegramLink("https://t.me/" + BOT_USERNAME + "?start=open_box");
-      tg.close();
+    function setBalanceUI(keys, points, refs) {
+      if (keys !== undefined) document.getElementById("keys").innerText = keys;
+      if (points !== undefined) document.getElementById("points").innerText = points;
+      if (refs !== undefined) document.getElementById("refs").innerText = refs;
     }
 
-    function buyKey() {
-      tg.openTelegramLink("https://t.me/" + BOT_USERNAME + "?start=buy_key");
-      tg.close();
+    setBalanceUI(
+      params.get("keys") || "0",
+      params.get("points") || "0",
+      params.get("refs") || "0"
+    );
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.innerText = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3000);
+    }
+
+    function showTab(name) {
+      ["home", "tasks", "admin"].forEach(t => {
+        document.getElementById("panel-" + t).classList.toggle("hidden", t !== name);
+        document.getElementById("tab-" + t).classList.toggle("active", t === name);
+      });
+      if (name === "admin" && isAdmin) loadAdminStats();
+    }
+
+    async function postJson(url, body) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Telegram-Init-Data": tg.initData || ""
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function renderTasks(tasks) {
+      const box = document.getElementById("tasksList");
+      if (!tasks || !tasks.length) {
+        box.innerHTML = '<div class="muted">No tasks available right now.</div>';
+        return;
+      }
+      box.innerHTML = tasks.map(t => {
+        const ch = t.channel.replace(/^@/, "");
+        const reward = `+${t.reward_points} pts` + (t.reward_keys ? ` / +${t.reward_keys} key` : "");
+        const btn = t.claimed
+          ? '<button class="small-btn" disabled style="opacity:.6">Claimed</button>'
+          : `<button class="small-btn" onclick="claimTask('${t.id}')">Verify</button>`;
+        return `<div class="task-item">
+          <div><b>${t.title}</b> <span class="muted">(${reward})</span></div>
+          <div class="task-row">
+            <button class="small-btn" style="background:#2b5278" onclick="tg.openTelegramLink('https://t.me/${ch}')">Join</button>
+            ${btn}
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    async function loadUser() {
+      if (!userId || !URL_STATE) {
+        renderTasks([]);
+        return;
+      }
+      try {
+        const sep = URL_STATE.includes("?") ? "&" : "?";
+        const res = await fetch(URL_STATE + sep + "user_id=" + encodeURIComponent(userId), {
+          headers: { "X-Telegram-Init-Data": tg.initData || "" }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load state");
+        setBalanceUI(data.keys, data.points, data.ref_count);
+        isAdmin = Boolean(data.is_admin);
+        document.getElementById("tab-admin").classList.toggle("hidden", !isAdmin);
+        renderTasks(data.tasks || []);
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function openBox() {
+      if (!URL_OPEN_BOX) {
+        showToast("Endpoint URL is not configured yet.");
+        return;
+      }
+      const btn = document.getElementById("btnOpen");
+      btn.disabled = true;
+      try {
+        const data = await postJson(URL_OPEN_BOX, { user_id: userId });
+        setBalanceUI(data.keys, data.points);
+        showToast(data.prize);
+      } catch (e) {
+        showToast(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function buyKey() {
+      if (!URL_BUY_KEY) {
+        showToast("Endpoint URL is not configured yet.");
+        return;
+      }
+      try {
+        const data = await postJson(URL_BUY_KEY, { user_id: userId });
+        if (data.invoice_link && typeof tg.openInvoice === "function") {
+          tg.openInvoice(data.invoice_link, async (status) => {
+            if (status === "paid") {
+              showToast("Payment successful! Refreshing balance...");
+              setTimeout(loadUser, 1200);
+            } else {
+              showToast("Payment cancelled.");
+            }
+          });
+        } else {
+          showToast("Invoice sent to bot chat.");
+        }
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function claimTask(taskId) {
+      if (!URL_APP) {
+        showToast("App endpoint URL is not configured yet.");
+        return;
+      }
+      try {
+        const data = await postJson(URL_APP, { action: "claim_task", user_id: userId, task_id: taskId });
+        setBalanceUI(data.keys, data.points);
+        showToast("Reward claimed: " + data.reward_text);
+        loadUser();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function loadAdminStats() {
+      if (!URL_APP) return;
+      try {
+        const data = await postJson(URL_APP, { action: "stats", user_id: userId });
+        const s = data.stats;
+        document.getElementById("adminStats").innerHTML =
+          `Users: <b>${s.users}</b> | Tasks: <b>${s.tasks}</b> | Keys: <b>${s.total_keys}</b> | Points: <b>${s.total_points}</b>`;
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function addTask() {
+      if (!URL_APP) return;
+      try {
+        await postJson(URL_APP, {
+          action: "add_task",
+          user_id: userId,
+          id: document.getElementById("tId").value,
+          title: document.getElementById("tTitle").value,
+          channel: document.getElementById("tChannel").value,
+          reward_points: Number(document.getElementById("tPoints").value || 25),
+          reward_keys: Number(document.getElementById("tKeys").value || 0)
+        });
+        showToast("Task added.");
+        loadUser();
+        loadAdminStats();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function setBalance() {
+      if (!URL_APP) return;
+      try {
+        await postJson(URL_APP, {
+          action: "set_balance",
+          user_id: userId,
+          target_user_id: document.getElementById("uId").value,
+          keys: Number(document.getElementById("uKeys").value || 0),
+          points: Number(document.getElementById("uPoints").value || 0)
+        });
+        showToast("Balance updated.");
+        loadAdminStats();
+      } catch (e) {
+        showToast(e.message);
+      }
     }
 
     function copyRef() {
       const link = "https://t.me/" + BOT_USERNAME + "?start=ref_" + userId;
-      navigator.clipboard.writeText(link);
-      tg.showAlert("Invite link copied!");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link);
+      }
+      showToast("Invite link copied!");
     }
+
+    loadUser();
   </script>
 </body>
 </html>
