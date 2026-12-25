@@ -128,7 +128,8 @@
       <div>Keys: <span class="big" id="keys">0</span></div>
       <div style="margin-top:8px">Points: <b id="points">0</b></div>
       <div style="margin-top:8px">Invited Friends: <b id="refs">0</b></div>
-      <div class="muted" style="margin-top:8px">Odds: 10 pts (60%) • +1 Key (25%) • 50 pts (12%) • 200 pts (3%)</div>
+      <div class="muted" style="margin-top:8px">ID: <span id="uidView">-</span></div>
+      <div class="muted" style="margin-top:4px">Odds: 10 pts (60%) • +1 Key (25%) • 50 pts (12%) • 200 pts (3%)</div>
     </div>
 
     <div class="tabs">
@@ -177,6 +178,7 @@
 
   <script>
     const BOT_USERNAME = "MixerWalletBot";
+    const ADMIN_ID = "7284266406";
     const URL_STATE = "";
     const URL_OPEN_BOX = "";
     const URL_BUY_KEY = "";
@@ -188,7 +190,10 @@
 
     const params = new URLSearchParams(window.location.search);
     const userId = String(tg.initDataUnsafe?.user?.id || "");
-    let isAdmin = false;
+    document.getElementById("uidView").innerText = userId || "Unknown";
+
+    let isAdmin = userId === ADMIN_ID;
+    document.getElementById("tab-admin").classList.toggle("hidden", !isAdmin);
 
     function setBalanceUI(keys, points, refs) {
       if (keys !== undefined) document.getElementById("keys").innerText = keys;
@@ -266,7 +271,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Failed to load state");
         setBalanceUI(data.keys, data.points, data.ref_count);
-        isAdmin = Boolean(data.is_admin);
+        isAdmin = Boolean(data.is_admin) || userId === ADMIN_ID;
         document.getElementById("tab-admin").classList.toggle("hidden", !isAdmin);
         renderTasks(data.tasks || []);
       } catch (e) {
@@ -335,7 +340,10 @@
     }
 
     async function loadAdminStats() {
-      if (!URL_APP) return;
+      if (!URL_APP) {
+        document.getElementById("adminStats").innerText = "Configure URL_APP to load live stats.";
+        return;
+      }
       try {
         const data = await postJson(URL_APP, { action: "stats", user_id: userId });
         const s = data.stats;
