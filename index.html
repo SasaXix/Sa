@@ -28,6 +28,14 @@
       margin-bottom: 14px;
       text-align: center;
     }
+    .box-icon {
+      font-size: 54px;
+      margin-bottom: 6px;
+      transition: transform 0.25s ease;
+    }
+    .shake {
+      transform: scale(1.18) rotate(-8deg);
+    }
     .big {
       font-size: 38px;
       font-weight: bold;
@@ -66,6 +74,7 @@
     .btn-buy { background: #f0b90b; color: #000000; }
     .btn-ref { background: #2b5278; color: #ffffff; }
     .btn-green { background: #2e8b57; color: #ffffff; }
+    .btn-red { background: #a83232; color: #ffffff; }
     .task-item {
       background: #1b2530;
       border-radius: 12px;
@@ -115,9 +124,11 @@
     <div id="toast" class="toast"></div>
 
     <div class="card">
+      <div id="boxIcon" class="box-icon">🎁</div>
       <div>Keys: <span class="big" id="keys">0</span></div>
       <div style="margin-top:8px">Points: <b id="points">0</b></div>
       <div style="margin-top:8px">Invited Friends: <b id="refs">0</b></div>
+      <div class="muted" style="margin-top:8px">Odds: 10 pts (60%) • +1 Key (25%) • 50 pts (12%) • 200 pts (3%)</div>
     </div>
 
     <div class="tabs">
@@ -129,6 +140,7 @@
     <div id="panel-home">
       <button class="action btn-box" id="btnOpen" onclick="openBox()">Open Gift Box (1 Key)</button>
       <button class="action btn-buy" onclick="buyKey()">Buy 1 Key (25 Stars)</button>
+      <button class="action btn-ref" onclick="shareRef()">Share Invite Link</button>
       <button class="action btn-ref" onclick="copyRef()">Copy Invite Link</button>
     </div>
 
@@ -149,6 +161,10 @@
         <input id="tPoints" type="number" placeholder="Reward Points (e.g. 25)">
         <input id="tKeys" type="number" placeholder="Reward Keys (e.g. 0)">
         <button class="action btn-green" onclick="addTask()">Add Task</button>
+        <hr style="border-color:#324252;margin:12px 0">
+        <b>Delete Sponsor Task</b>
+        <input id="delId" placeholder="Task ID to delete">
+        <button class="action btn-red" onclick="deleteTask()">Delete Task</button>
         <hr style="border-color:#324252;margin:14px 0">
         <b>Set User Balance</b>
         <input id="uId" placeholder="User ID">
@@ -264,7 +280,9 @@
         return;
       }
       const btn = document.getElementById("btnOpen");
+      const icon = document.getElementById("boxIcon");
       btn.disabled = true;
+      icon.classList.add("shake");
       try {
         const data = await postJson(URL_OPEN_BOX, { user_id: userId });
         setBalanceUI(data.keys, data.points);
@@ -272,6 +290,7 @@
       } catch (e) {
         showToast(e.message);
       } finally {
+        setTimeout(() => icon.classList.remove("shake"), 260);
         btn.disabled = false;
       }
     }
@@ -347,6 +366,22 @@
       }
     }
 
+    async function deleteTask() {
+      if (!URL_APP) return;
+      try {
+        await postJson(URL_APP, {
+          action: "delete_task",
+          user_id: userId,
+          id: document.getElementById("delId").value
+        });
+        showToast("Task deleted.");
+        loadUser();
+        loadAdminStats();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
     async function setBalance() {
       if (!URL_APP) return;
       try {
@@ -364,8 +399,18 @@
       }
     }
 
+    function getRefLink() {
+      return "https://t.me/" + BOT_USERNAME + "?start=ref_" + userId;
+    }
+
+    function shareRef() {
+      const link = encodeURIComponent(getRefLink());
+      const text = encodeURIComponent("Open Gift Box and win rewards!");
+      tg.openTelegramLink(`https://t.me/share/url?url=${link}&text=${text}`);
+    }
+
     function copyRef() {
-      const link = "https://t.me/" + BOT_USERNAME + "?start=ref_" + userId;
+      const link = getRefLink();
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(link);
       }
