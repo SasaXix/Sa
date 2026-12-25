@@ -14,9 +14,6 @@
       font-family: Arial, sans-serif;
       text-align: center;
     }
-    h2 {
-      margin-bottom: 20px;
-    }
     .card {
       background: #232e3c;
       border-radius: 16px;
@@ -50,100 +47,49 @@
       background: #2b5278;
       color: #ffffff;
     }
-    #result {
-      display: none;
-      margin-top: 16px;
-      font-weight: bold;
-      color: #7ee787;
-    }
   </style>
 </head>
 <body>
-  <h2>Gift Box</h2>
+  <h2>🎁 Gift Box</h2>
 
   <div class="card">
-    <div>Keys: <span class="big" id="keys">...</span></div>
-    <div style="margin-top:8px">Points: <b id="points">...</b></div>
-    <div style="margin-top:8px">Invited Friends: <b id="refs">...</b></div>
+    <div>Keys: <span class="big" id="keys">0</span></div>
+    <div style="margin-top:8px">Points: <b id="points">0</b></div>
+    <div style="margin-top:8px">Invited Friends: <b id="refs">0</b></div>
   </div>
 
-  <button class="btn-box" onclick="openBox()">Open Gift Box (1 Key)</button>
-  <button class="btn-buy" onclick="buyKey()">Buy 1 Key for 25 Stars</button>
-  <button class="btn-ref" onclick="copyRef()">Copy Invite Link</button>
-
-  <div class="card" id="result"></div>
+  <button class="btn-box" onclick="openBox()">🎁 Open Gift Box (1 Key)</button>
+  <button class="btn-buy" onclick="buyKey()">⭐ Buy 1 Key (25 Stars)</button>
+  <button class="btn-ref" onclick="copyRef()">👥 Copy Invite Link</button>
 
   <script>
+    const BOT_USERNAME = "YOUR_BOT_USERNAME";
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
 
-    const userId = tg.initDataUnsafe?.user?.id;
-    const botUsername = tg.initDataUnsafe?.receiver?.username || "";
-    let refLink = "https://t.me/" + botUsername + "?start=ref_" + userId;
+    const params = new URLSearchParams(window.location.search);
+    document.getElementById("keys").innerText = params.get("keys") || "0";
+    document.getElementById("points").innerText = params.get("points") || "0";
+    document.getElementById("refs").innerText = params.get("refs") || "0";
 
-    async function load() {
-      try {
-        const res = await fetch("/state?user_id=" + userId);
-        const data = await res.json();
-        if (!data.error) {
-          document.getElementById("keys").innerText = data.keys ?? 0;
-          document.getElementById("points").innerText = data.points ?? 0;
-          document.getElementById("refs").innerText = data.ref_count ?? 0;
-        } else {
-          document.getElementById("keys").innerText = "0";
-          document.getElementById("points").innerText = "0";
-          document.getElementById("refs").innerText = "0";
-        }
-      } catch (e) {
-        document.getElementById("result").style.display = "block";
-        document.getElementById("result").innerText = "Error loading data.";
-      }
+    const userId = tg.initDataUnsafe?.user?.id || "";
+
+    function openBox() {
+      tg.openTelegramLink("https://t.me/" + BOT_USERNAME + "?start=open_box");
+      tg.close();
     }
 
-    async function openBox() {
-      try {
-        const res = await fetch("/openBox", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user_id: userId })
-        });
-        const data = await res.json();
-        const box = document.getElementById("result");
-        box.style.display = "block";
-        if (data.error) {
-          box.style.color = "#ff6b6b";
-          box.innerText = data.error;
-        } else {
-          box.style.color = "#7ee787";
-          box.innerText = data.prize;
-          document.getElementById("keys").innerText = data.keys;
-          document.getElementById("points").innerText = data.points;
-        }
-      } catch (e) {
-        tg.showAlert("Failed to open box.");
-      }
-    }
-
-    async function buyKey() {
-      try {
-        await fetch("/buyKey", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user_id: userId })
-        });
-        tg.close();
-      } catch (e) {
-        tg.showAlert("Failed to create invoice.");
-      }
+    function buyKey() {
+      tg.openTelegramLink("https://t.me/" + BOT_USERNAME + "?start=buy_key");
+      tg.close();
     }
 
     function copyRef() {
-      navigator.clipboard.writeText(refLink);
+      const link = "https://t.me/" + BOT_USERNAME + "?start=ref_" + userId;
+      navigator.clipboard.writeText(link);
       tg.showAlert("Invite link copied!");
     }
-
-    load();
   </script>
 </body>
 </html>
