@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gift Box</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #17212b;
+      color: #ffffff;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    h2 {
+      margin-bottom: 20px;
+    }
+    .card {
+      background: #232e3c;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .big {
+      font-size: 40px;
+      font-weight: bold;
+      color: #64b5ef;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+    .btn-box {
+      background: #2ea6ff;
+      color: #ffffff;
+    }
+    .btn-buy {
+      background: #f0b90b;
+      color: #000000;
+    }
+    .btn-ref {
+      background: #2b5278;
+      color: #ffffff;
+    }
+    #result {
+      display: none;
+      margin-top: 16px;
+      font-weight: bold;
+      color: #7ee787;
+    }
+  </style>
+</head>
+<body>
+  <h2>Gift Box</h2>
+
+  <div class="card">
+    <div>Keys: <span class="big" id="keys">...</span></div>
+    <div style="margin-top:8px">Points: <b id="points">...</b></div>
+    <div style="margin-top:8px">Invited Friends: <b id="refs">...</b></div>
+  </div>
+
+  <button class="btn-box" onclick="openBox()">Open Gift Box (1 Key)</button>
+  <button class="btn-buy" onclick="buyKey()">Buy 1 Key for 25 Stars</button>
+  <button class="btn-ref" onclick="copyRef()">Copy Invite Link</button>
+
+  <div class="card" id="result"></div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const userId = tg.initDataUnsafe?.user?.id;
+    const botUsername = tg.initDataUnsafe?.receiver?.username || "";
+    let refLink = "https://t.me/" + botUsername + "?start=ref_" + userId;
+
+    async function load() {
+      try {
+        const res = await fetch("/state?user_id=" + userId);
+        const data = await res.json();
+        if (!data.error) {
+          document.getElementById("keys").innerText = data.keys ?? 0;
+          document.getElementById("points").innerText = data.points ?? 0;
+          document.getElementById("refs").innerText = data.ref_count ?? 0;
+        } else {
+          document.getElementById("keys").innerText = "0";
+          document.getElementById("points").innerText = "0";
+          document.getElementById("refs").innerText = "0";
+        }
+      } catch (e) {
+        document.getElementById("result").style.display = "block";
+        document.getElementById("result").innerText = "Error loading data.";
+      }
+    }
+
+    async function openBox() {
+      try {
+        const res = await fetch("/openBox", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId })
+        });
+        const data = await res.json();
+        const box = document.getElementById("result");
+        box.style.display = "block";
+        if (data.error) {
+          box.style.color = "#ff6b6b";
+          box.innerText = data.error;
+        } else {
+          box.style.color = "#7ee787";
+          box.innerText = data.prize;
+          document.getElementById("keys").innerText = data.keys;
+          document.getElementById("points").innerText = data.points;
+        }
+      } catch (e) {
+        tg.showAlert("Failed to open box.");
+      }
+    }
+
+    async function buyKey() {
+      try {
+        await fetch("/buyKey", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId })
+        });
+        tg.close();
+      } catch (e) {
+        tg.showAlert("Failed to create invoice.");
+      }
+    }
+
+    function copyRef() {
+      navigator.clipboard.writeText(refLink);
+      tg.showAlert("Invite link copied!");
+    }
+
+    load();
+  </script>
+</body>
+</html>
