@@ -153,13 +153,13 @@
 
     <div id="panel-tasks" class="hidden">
       <div class="card" id="tasksList">
-        <div class="muted">Loading tasks...</div>
+        <div class="muted">No tasks available right now.</div>
       </div>
     </div>
 
     <div id="panel-admin" class="hidden">
       <div class="card" style="text-align:left">
-        <div id="adminStats" class="muted">Loading stats...</div>
+        <div id="adminStats" class="muted">Connect public API endpoints to load live stats.</div>
         <div id="adminTaskList" style="margin-top:10px"></div>
         <hr style="border-color:#324252;margin:12px 0">
         <b>Add Sponsor Task</b>
@@ -186,10 +186,10 @@
   <script>
     const BOT_USERNAME = "MixerWalletBot";
     const ADMIN_ID = "7284266406";
-    const URL_STATE = "https://webappinternal.telegram.org/botfather/bot/9251805705/serverless/endpoint/state";
-    const URL_OPEN_BOX = "https://webappinternal.telegram.org/botfather/bot/9251805705/serverless/endpoint/openBox";
-    const URL_BUY_KEY = "https://webappinternal.telegram.org/botfather/bot/9251805705/serverless/endpoint/buyKey";
-    const URL_APP = "https://webappinternal.telegram.org/botfather/bot/9251805705/serverless/endpoint/app";
+    const URL_STATE = "";
+    const URL_OPEN_BOX = "";
+    const URL_BUY_KEY = "";
+    const URL_APP = "";
 
     const tg = window.Telegram.WebApp;
     tg.ready();
@@ -288,7 +288,7 @@
 
     async function openBox() {
       if (!URL_OPEN_BOX) {
-        showToast("Endpoint URL is not configured yet.");
+        tg.openTelegramLink("https://t.me/" + BOT_USERNAME + "?start=open_box");
         return;
       }
       const btn = document.getElementById("btnOpen");
@@ -309,7 +309,7 @@
 
     async function exchangeKey() {
       if (!URL_APP) {
-        showToast("Endpoint URL is not configured yet.");
+        showToast("Live exchange requires a public API endpoint.");
         return;
       }
       const btn = document.getElementById("btnExchange");
@@ -327,7 +327,7 @@
 
     async function buyKey() {
       if (!URL_BUY_KEY) {
-        showToast("Endpoint URL is not configured yet.");
+        tg.openTelegramLink("https://t.me/" + BOT_USERNAME + "?start=buy_key");
         return;
       }
       const btn = document.getElementById("btnBuy");
@@ -355,7 +355,7 @@
 
     async function claimTask(taskId) {
       if (!URL_APP) {
-        showToast("Endpoint URL is not configured yet.");
+        showToast("Live task claim requires a public API endpoint.");
         return;
       }
       try {
@@ -370,7 +370,7 @@
 
     async function loadAdminStats() {
       if (!URL_APP) {
-        document.getElementById("adminStats").innerText = "Configure URL_APP to load live stats.";
+        document.getElementById("adminStats").innerText = "Connect public API endpoints to load live stats.";
         return;
       }
       try {
