@@ -70,8 +70,13 @@
       margin-top: 10px;
       cursor: pointer;
     }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
     .btn-box { background: #2ea6ff; color: #ffffff; }
     .btn-buy { background: #f0b90b; color: #000000; }
+    .btn-ex { background: #5a4fcf; color: #ffffff; }
     .btn-ref { background: #2b5278; color: #ffffff; }
     .btn-green { background: #2e8b57; color: #ffffff; }
     .btn-red { background: #a83232; color: #ffffff; }
@@ -140,7 +145,8 @@
 
     <div id="panel-home">
       <button class="action btn-box" id="btnOpen" onclick="openBox()">Open Gift Box (1 Key)</button>
-      <button class="action btn-buy" onclick="buyKey()">Buy 1 Key (25 Stars)</button>
+      <button class="action btn-ex" id="btnExchange" onclick="exchangeKey()">Exchange 100 Points -> 1 Key</button>
+      <button class="action btn-buy" id="btnBuy" onclick="buyKey()">Buy 1 Key (25 Stars)</button>
       <button class="action btn-ref" onclick="shareRef()">Share Invite Link</button>
       <button class="action btn-ref" onclick="copyRef()">Copy Invite Link</button>
     </div>
@@ -154,6 +160,7 @@
     <div id="panel-admin" class="hidden">
       <div class="card" style="text-align:left">
         <div id="adminStats" class="muted">Loading stats...</div>
+        <div id="adminTaskList" style="margin-top:10px"></div>
         <hr style="border-color:#324252;margin:12px 0">
         <b>Add Sponsor Task</b>
         <input id="tId" placeholder="Task ID (e.g. ch1)">
@@ -179,10 +186,10 @@
   <script>
     const BOT_USERNAME = "MixerWalletBot";
     const ADMIN_ID = "7284266406";
-    const URL_STATE = "";
-    const URL_OPEN_BOX = "";
-    const URL_BUY_KEY = "";
-    const URL_APP = "";
+    const URL_STATE = "https://webappinternal.telegram.org/botfather/bot/9251805705/serverless/endpoint/state";
+    const URL_OPEN_BOX = "https://webappinternal.telegram.org/botfather/bot/9251805705/serverless/endpoint/openBox";
+    const URL_BUY_KEY = "https://webappinternal.telegram.org/botfather/bot/9251805705/serverless/endpoint/buyKey";
+    const URL_APP = "https://webappinternal.telegram.org/botfather/bot/9251805705/serverless/endpoint/app";
 
     const tg = window.Telegram.WebApp;
     tg.ready();
@@ -246,7 +253,7 @@
         const ch = t.channel.replace(/^@/, "");
         const reward = `+${t.reward_points} pts` + (t.reward_keys ? ` / +${t.reward_keys} key` : "");
         const btn = t.claimed
-          ? '<button class="small-btn" disabled style="opacity:.6">Claimed</button>'
+          ? '<button class="small-btn" disabled>Claimed</button>'
           : `<button class="small-btn" onclick="claimTask('${t.id}')">Verify</button>`;
         return `<div class="task-item">
           <div><b>${t.title}</b> <span class="muted">(${reward})</span></div>
@@ -300,11 +307,31 @@
       }
     }
 
+    async function exchangeKey() {
+      if (!URL_APP) {
+        showToast("Endpoint URL is not configured yet.");
+        return;
+      }
+      const btn = document.getElementById("btnExchange");
+      btn.disabled = true;
+      try {
+        const data = await postJson(URL_APP, { action: "exchange_key", user_id: userId });
+        setBalanceUI(data.keys, data.points);
+        showToast("Exchanged 100 points for +1 Key!");
+      } catch (e) {
+        showToast(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     async function buyKey() {
       if (!URL_BUY_KEY) {
         showToast("Endpoint URL is not configured yet.");
         return;
       }
+      const btn = document.getElementById("btnBuy");
+      btn.disabled = true;
       try {
         const data = await postJson(URL_BUY_KEY, { user_id: userId });
         if (data.invoice_link && typeof tg.openInvoice === "function") {
@@ -321,12 +348,14 @@
         }
       } catch (e) {
         showToast(e.message);
+      } finally {
+        btn.disabled = false;
       }
     }
 
     async function claimTask(taskId) {
       if (!URL_APP) {
-        showToast("App endpoint URL is not configured yet.");
+        showToast("Endpoint URL is not configured yet.");
         return;
       }
       try {
@@ -349,6 +378,10 @@
         const s = data.stats;
         document.getElementById("adminStats").innerHTML =
           `Users: <b>${s.users}</b> | Tasks: <b>${s.tasks}</b> | Keys: <b>${s.total_keys}</b> | Points: <b>${s.total_points}</b>`;
+        const list = (data.tasks || []).map(t =>
+          `<div class="task-item"><b>${t.id}</b> - ${t.title} (${t.channel})</div>`
+        ).join("");
+        document.getElementById("adminTaskList").innerHTML = list;
       } catch (e) {
         showToast(e.message);
       }
